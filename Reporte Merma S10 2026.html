@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Merma — Esperanza S10</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:#f0f2f5;color:#1a1a2e;font-family:'DM Sans',sans-serif;min-height:100vh}
+
+  /* TOOLTIP */
+  #ft{
+    position:fixed;display:none;z-index:9999;pointer-events:none;
+    background:rgba(255,255,255,0.55);border:1px solid rgba(255,255,255,0.6);border-radius:9px;
+    padding:9px 13px;min-width:160px;
+    box-shadow:0 8px 24px rgba(0,0,0,0.12);color:#1a1a2e;
+    font-family:'DM Sans',sans-serif;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  }
+  #ft::after{content:'';position:absolute;bottom:-7px;left:16px;border:7px solid transparent;border-top-color:rgba(255,255,255,0.55);border-bottom:0;}
+  #ft .ft-label{font-size:9px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:rgba(0,0,0,0.4);margin-bottom:5px}
+  #ft .ft-name{font-size:12px;font-weight:600;color:#1a1a2e;margin-bottom:7px;line-height:1.3}
+  #ft .ft-row{display:flex;align-items:center;gap:8px}
+  #ft .ft-swatch{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+  #ft .ft-pct{font-size:17px;font-weight:700;letter-spacing:-0.5px;line-height:1}
+  #ft .ft-badge{font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:2px 6px;border-radius:4px;margin-left:auto}
+  #ft .ft-badge.mod{background:rgba(46,204,113,0.15);color:#1a9e52}
+  #ft .ft-badge.alto{background:rgba(249,199,79,0.2);color:#b8620a}
+  #ft .ft-badge.crit{background:rgba(231,76,60,0.15);color:#c0392b}
+
+  /* HEADER */
+  header{background:#fff;border-bottom:1px solid #e4e7ec;padding:18px 40px;display:flex;align-items:center;gap:24px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+  .logo-container{background:#fff;border:1.5px solid rgba(0,0,0,0.1);border-radius:14px;padding:10px 28px;box-shadow:0 4px 20px rgba(0,0,0,0.09),0 1px 4px rgba(0,0,0,0.05);flex-shrink:0;transition:box-shadow .2s;display:flex;align-items:center}
+  .logo-container:hover{box-shadow:0 8px 32px rgba(0,0,0,0.14)}
+  .logo-img{height:64px;width:auto;object-fit:contain;display:block}
+  .header-text{flex:1}
+  .header-text h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(26px,3.5vw,44px);letter-spacing:2px;color:#1a1a2e;line-height:1}
+  .header-text p{font-size:13px;color:#6b7280;margin-top:5px;letter-spacing:.3px}
+  .header-badge{background:#f3f4f6;border:1px solid #d1d5db;color:#374151;font-size:11px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;padding:8px 16px;border-radius:6px}
+
+  /* TABS */
+  .tab-wrapper{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #e4e7ec;padding:0 40px;box-shadow:0 2px 6px rgba(0,0,0,0.04)}
+  .tabs{display:flex;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:15px 20px;font-size:12px;font-weight:500;letter-spacing:.7px;text-transform:uppercase;color:#9ca3af;cursor:pointer;border:none;border-bottom:2px solid transparent;white-space:nowrap;background:none;font-family:'DM Sans',sans-serif;transition:color .2s}
+  .tab:hover{color:#374151}
+  .tab.active{color:#1a1a2e;border-bottom-color:#1a1a2e;font-weight:600}
+
+  /* MAIN */
+  main{padding:36px 40px}
+  .panel{display:none}
+  .panel.active{display:block;animation:fadeUp .3s ease}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  .panel-title{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px;color:#1a1a2e;margin-bottom:24px;display:flex;align-items:center;gap:14px}
+  .panel-title .accent{display:inline-block;width:5px;height:28px;background:#1a1a2e;border-radius:3px}
+  .panel-title::after{content:'';flex:1;height:1px;background:#e4e7ec}
+
+  /* KPI */
+  .summary-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:28px}
+  .kpi{background:#fff;border:1px solid #e4e7ec;border-radius:12px;padding:20px 22px;box-shadow:0 2px 10px rgba(0,0,0,0.04)}
+  .kpi-label{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:#9ca3af;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+  .kpi-label .kpi-week{font-size:9px;font-weight:600;letter-spacing:1px;background:#f3f4f6;border:1px solid #e4e7ec;color:#6b7280;padding:2px 7px;border-radius:4px}
+  .kpi-val{font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:1px}
+  .kpi-sub{font-size:11px;color:#9ca3af;margin-top:4px}
+  .kpi-compare{margin-top:12px;padding-top:10px;border-top:1px dashed #e4e7ec;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .kpi-prev{font-size:12px;color:#9ca3af}
+  .kpi-prev span{font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:.5px;color:#b0b8c4}
+  .kpi-delta{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:5px}
+  .kpi-delta.better{background:rgba(46,204,113,0.1);color:#1a9e52}
+  .kpi-delta.worse{background:rgba(231,76,60,0.1);color:#c0392b}
+  .kpi-delta.neutral{background:#f3f4f6;color:#6b7280}
+
+  /* CARD */
+  .chart-card{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:28px 32px;margin-bottom:20px;box-shadow:0 2px 14px rgba(0,0,0,0.05)}
+  .chart-card h3{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1.5px;color:#1a1a2e;margin-bottom:22px;display:flex;align-items:center;gap:10px}
+  .chart-card h3::before{content:'';width:4px;height:20px;background:linear-gradient(180deg,#2ecc71,#e74c3c);border-radius:2px;display:inline-block}
+
+  /* BARS — escala negro/gris/blanco */
+  .bar-list{display:flex;flex-direction:column;gap:10px}
+  .bar-item{display:grid;grid-template-columns:240px 1fr 72px;align-items:center;gap:14px;padding:6px 10px;border-radius:8px;cursor:default;transition:background .15s}
+  .bar-item:hover{background:#f9fafb}
+  .bar-label{font-size:12px;color:#6b7280;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s,font-weight .15s}
+  .bar-item:hover .bar-label{color:#1a1a2e;font-weight:600}
+  .bar-track{background:#f3f4f6;border-radius:4px;height:22px;overflow:hidden;transition:height .15s}
+  .bar-item:hover .bar-track{height:26px}
+  .bar-fill{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.23,1,.32,1),filter .15s;position:relative}
+  .bar-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 50%,rgba(255,255,255,0.15));border-radius:4px}
+  .bar-item:hover .bar-fill{filter:brightness(.85)}
+  .bar-pct{font-size:13px;font-weight:600;text-align:left;transition:font-size .15s}
+  .bar-item:hover .bar-pct{font-size:14px}
+
+  /* Colores semáforo: verde / amarillo / rojo */
+  .c-low {background:linear-gradient(90deg,#a8edca 0%,#2ecc71 40%,#1a9e52 100%);box-shadow:0 2px 12px rgba(46,204,113,0.25)}
+  .c-mid {background:linear-gradient(90deg,#ffe08a 0%,#f9c74f 35%,#e67e22 100%);box-shadow:0 2px 12px rgba(249,199,79,0.28)}
+  .c-high{background:linear-gradient(90deg,#ffb3ae 0%,#e74c3c 35%,#a93226 100%);box-shadow:0 2px 12px rgba(231,76,60,0.28)}
+  .t-low {color:#27ae60}
+  .t-mid {color:#d35400}
+  .t-high{color:#c0392b}
+
+  /* OVERVIEW */
+  .overview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:18px}
+  .mini-card{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:20px 24px;box-shadow:0 2px 10px rgba(0,0,0,0.04)}
+  .mini-card h4{font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1.5px;margin-bottom:14px;color:#6b7280;display:flex;align-items:center;gap:8px}
+
+  @media(max-width:768px){
+    header,.tab-wrapper,main{padding-left:16px;padding-right:16px}
+    .bar-item{grid-template-columns:110px 1fr 58px;gap:8px}
+    .bar-label{font-size:10px}
+    .summary-strip{grid-template-columns:repeat(2,1fr)}
+    .overview-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div id="ft">
+  <div class="ft-label">Sucursal</div>
+  <div class="ft-name" id="ft-name"></div>
+  <div class="ft-row">
+    <div class="ft-swatch" id="ft-swatch"></div>
+    <div class="ft-pct" id="ft-pct"></div>
+    <div class="ft-badge" id="ft-badge"></div>
+  </div>
+  <div id="ft-extra" style="margin-top:8px;display:none;border-top:1px solid rgba(0,0,0,0.1);padding-top:7px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+    <div style="text-align:center">
+      <div style="font-size:8px;color:rgba(0,0,0,0.4);letter-spacing:.8px;text-transform:uppercase;margin-bottom:3px">Producción</div>
+      <div id="ft-prod" style="font-size:12px;font-weight:600;color:#1a1a2e"></div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:8px;color:rgba(0,0,0,0.4);letter-spacing:.8px;text-transform:uppercase;margin-bottom:3px">Venta</div>
+      <div id="ft-venta" style="font-size:12px;font-weight:600;color:#1a9e52"></div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:8px;color:rgba(0,0,0,0.4);letter-spacing:.8px;text-transform:uppercase;margin-bottom:3px">Diferencia</div>
+      <div id="ft-dif" style="font-size:12px;font-weight:600;color:#c0392b"></div>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="logo-container">
+    <img src="data:image/jpeg;base64,/9j/4QDKRXhpZgAATU0AKgAAAAgABgEAAAQAAAABAAAC1wEBAAQAAAABAAAA0AExAAIAAAAHAAAAVgEyAAIAAAAUAAAAXQESAAMAAAABAAEAAIdpAAQAAAABAAAAcQAAAABHb29nbGUAMjAyNjowMjoxOCAxNzo1NzoyMwAABJIIAAQAAAABAAAAAJADAAIAAAAUAAAAp5KRAAIAAAAEMTUxAJARAAIAAAAHAAAAuwAAAAAyMDI2OjAyOjE4IDE3OjQ1OjI5AC0wNjowMAD/4AAQSkZJRgABAQAAAQABAAD/4gIoSUNDX1BST0ZJTEUAAQEAAAIYAAAAAAQwAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAHRyWFlaAAABZAAAABRnWFlaAAABeAAAABRiWFlaAAABjAAAABRyVFJDAAABoAAAAChnVFJDAAABoAAAAChiVFJDAAABoAAAACh3dHB0AAAByAAAABRjcHJ0AAAB3AAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAFgAAAAcAHMAUgBHAEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFhZWiAAAAAAAABvogAAOPUAAAOQWFlaIAAAAAAAAGKZAAC3hQAAGNpYWVogAAAAAAAAJKAAAA+EAAC2z3BhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABYWVogAAAAAAAA9tYAAQAAAADTLW1sdWMAAAAAAAAAAQAAAAxlblVTAAAAIAAAABwARwBvAG8AZwBsAGUAIABJAG4AYwAuACAAMgAwADEANv/bAEMAAwICAwICAwMDAwQDAwQFCAUFBAQFCgcHBggMCgwMCwoLCw0OEhANDhEOCwsQFhARExQVFRUMDxcYFhQYEhQVFP/bAEMBAwQEBQQFCQUFCRQNCw0UFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFP/AABEIANAC1wMBIgACEQEDEQH/xAAeAAEAAgEFAQEAAAAAAAAAAAAACAkHAQIFBgoEA//EAFIQAAEDAwIEAgQGCw0FCQAAAAABAgMEBQYHEQgSITEJE0FRodEUIjJhkbEVGBkjOFVWcXKBkhYkMzU3QnN0dYKyweEXJTSiwjZGUlRig5PS8f/EABQBAQAAAAAAAAAAAAAAAAAAAAD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwC1MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG17uRqr6iMmrvHRhej+VVdlvVxgpp4Hcio/vv9JJmf8AgX/mKK/E2an+228Lt1+EL9agWAfdRdL/AMd0vs94+6i6X/jul9nvK1eGfgpq+IO2Nq4KmeFFZz/e27/5EgPuQ9y/GNZ+x/oBOHSbjwwXVvIvsRZ7nBU1KIiq1m2/X9fzEnvNb5KSKuzduYrn4WvDtrtEc9depaupmarWt2kbsnRV+b5yYnEXqImmOltwruZGyOppI2Kq7bO5en1gcLrHxf6d6M+ZBfL5DS1renlP27+j0kZLz4suLUtYrKJ9HUQ83y1X0b/nKps5zq+awZ+jLjWzVD6usSBrXu323fsn1k3cK8JOsyLHaavrLnWUs0zEekaM9Cpv6gJY4L4oOmV8rIobveqWg8xUam23yl9HclrhWfWXUG0x3KyVjaykfttI0pu1G8L3McHqbfU49BV3lzauLnardtm86br29W5a5w2aez6c6b0NsqmubUNYxXo5OqLy9UA2688Qlh0IsjrlfKqOmgRyN5pPnMAJ4o2l+38d0vs950zxckT/AGRTLt182Mqo0P0mk1fzGnsjJHxLKirzMTdQLjIvFE0tc9EdfKVE9K9PeZW0244tJ9Ta6G32jJYam4S9oW7e8rpuvhN3imsaVtJWVlRKsaPRnJ82/qIYZbjWX6A5mtJO6os9dE9Vic1dnOai9/qA9MFPUMqoWSxu5mPTdF9aHQNbdY7VorhtZkF3nZBS0ybuc/snf3EXfDU4mq7V/BJqC9P3rqaVsEavdu56Jv1OweKCifazZKu3Xy0+pwHGM8UbTBWoq3ulRfV095r91F0v/HdL7PeUt6XYM/UbNaCwxuc19U7ZFb3J4WrwlLhc7XS1bbjWffmI/ZGdvYBLqk8TzTKrnbEy9Uqud2Tp7yVOnueUOoWP0t1oJWy088aSNc3sqFWFs8JK5UNbHP8AZCsXlXfZWf6Fl+g+nkumuC26zSuc51NCke7u/RQOl6+cXeJaBVlFT3+vhpH1W/Iknp23+f5jEn3UXS/8d0vs95GXxdoWPu1ic5qKrefZfV8ohnw0cPE3EBfpbdFNJD5b0aqxpv3294Ft1F4oOlMtQxs9/pY41Xq7p09pmrS3i40z1gmWnxrIIq+pbtzMZt03/WVeajeFXkWKY9V19skq6+aGNXtjVvdfV2Ig2HJ8t0GzhI2zVFsr6KVFnpmu2329CgemVrkem6LuhuI5cEmuztaNJrVVVTk+yKQI+Zu+6p2JGgcXk9/psWx+vu9Y9I6WjhdNI9eyNTuQ9rPFC0vgqZY2Xule1vRF6dfafr4kGuTNPtNJLZS1PJUVqPp5GIuy7KhRulorKqN9SyJXRKqrzAekzQzXfH9ccVp7vZayOpSXddo+2yGTSmfws9c34tmMlgqZ96ZYUYyJy9EVd06FysT/ADYmP/8AEiKB+F1r47VbKuslXljp4nSuVfQjU3X6iIF88S3Taw3WShqbxTMkjkVj0Xbpsuy+klbnKIuF31F7fAZv8Cnm418ibFqVdWsajU81/RP0lA9EGjWuGL64Y0y9YzcGV9I5ys52dt07nfK6qbQ0VRUvXZkMbpHKvoRE3X6ihzgN4s6jQ/L6W211Ry2aVeRI5HfE5nLtvt+su6octoc208rLnQStmgloXu3b23WNVAjTkPiU6bY7d6mgqbzTMmgkdG5F26K1dl9PzGd+H/XexcQGIzX/AB+qjq6SKZYVfH23RV9x59OIqJkWqF4RjUai1My9P01LYPBt/Bvuf9pv/wATwJE6+8U+M6B1LIb5WxUznMR/3z1fT85hdPFG0vVE/wB90vs959nHDwj1vEVdIpaaWaJrYUZvGm/bb3EQE8I+7Kv/ABtZ+x/oBLT7qLpf+O6X2e80d4o2mG3xb3Sqv6veVtcTfBlBw72d01XdJn16sR7IJW7cyfQRywnFKvNMjpbTQxulqZl+K1vdQPSPo9rHa9XrL9krZMyaFdlRzO3UyIR54MtLKvTfTChhrWPZLLCx3K5CQwHTtUtT7PpPidbfr1UtpaOlZzve/siEWHeKNpekr0S90qtRei9OvtMR+LVr59grVQYjQcs0Vygcydd/kLupUvJaaqOnSZ0SpGqbo4D00aWapWfVbG6a72epbUQTRpIjmdtlO5quybr2KyfCu17S7Wupxupc1vwdGQxoq9+3vLD9S7hNbMGu9VTqqSxwqrVT17gddynXCxWW4SW2mqo5rlGvK6FfQvqPyx/XWyVldDb7jUx0tfM7kZCnpd6iN2cTOttpxq6NhSauuaqsj17ouy+45mz2z7KYxe75JCkddZoPhEaonV7t0T/MCYyKjk3Q1MeaBZTVZnpXZbvWN5Kioj5nJvvsZDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/Of8AgX/mKLPE3/lru/8AWF+tS9Of+Bf+Yos8Tf8Alru/9YX61A6twycdNy4cLa2kpLIy4tSPk3c9U/zJBfdm79+RsH/yr/8AY4XgF4asT1csLKi9tp1f5KO++t36kzneHzpm5d0hok/9tQPv4KOMS48TM03wyzMtjGw+Yitcq+v5zMXEzp0/UrTC5W+JFdKyCV7GonVXcvRPYcdohoVi+jE70sroGK5nJyxN2MxV9RBS0M81QqJTsYrpFXsjUTqB5n9RNNMm0oyeWS50MtBJDUq+N7uioqO3RSTei3ieZhphZae211I++eX8VJaiXrt29aFpmQaf6P64RSvko7ZcZXKrVe5qqqKn6yNWrnhQ4rm61FbZ8gZY2Nar0igi6dOu3Vqgfdo74o+L5k+niySOktMkjkaiOeq9VXZPSTpw7MbZmdoir7XUMnp3tRUczt1Q86PEFodLoNmklobXPrFh2e2dybLvv0XshZt4T+oF7yDA20dxqpqxjZXoj5F7Im+yAfb4uX8kM39LGV5cCl1o7NrRbqmtqEp4Uau6u7d0LDfFy/kgm/pYyn/D6e+1N1jZYPN+HfzfJ7gej+l1rwymsECS3mFEbTpui/olKHiMahWHUPWWnq7BJFLTwQvie6Ltzbt9x05uMa8VMbGbXd0bkRETdO30Hd9LeAbUbVHIadbvQVtFSyrzSVb2ouy7/mAkL4Q1guFTWTXKJH/AYanleqdtyVXig/gy5L/Rp9TjLvDFw7Wrh9wiO1UTWPmlRr5ZEbsquROu/wBJiLxQfwZcl/o0+pwFJOlefy6Y5vb8ihp0qZKR3MkSrsik8rT4xt9tdspqNuHwOSFiMR3mr19pCvh0xOkzbVqy2iuRq01Q/Z3Mm6d0Lg8f4AdNqyw0E0kFEj3xIqqsa9QMG6QeLHe9R9QbVj8mKRU7KyTkWRJFVU9pZ1jlydd7HR1jm8jpo+ZW+ojDh/BBp5h1+prrSR0baindzMc2NUVCUdoghpLfDTwOR0cTeVNgKnfFz/jWx/3/APqMT+GDktsx3PK2S41TaZqysVFd6exljxc/41sf9/8A6ivzTK05Zdbg5mKuqW1O6IvwfbfcD0QZlrthNBjVxnlu0EjY4lVWr2XqhQXxXZjbs11oyG4WyKNtLLOrmPj7OQ+bUK6aqYW34NklwuNNDUfERsyps/2fMdp4RdA4eIPUBtLX3JaVkMrVdu3fzN/QvT5wLJ/Cjx24W/TttwnY9KSppk8pV7L27E8L7cmWi01VW9dmwsV67nVtHtLLdpDg9vx23tYsdIzk8xqbcxiLjq1wotHtJa1s9S2mqblC+CByrsvN8wFWviD6zz6m6uVtlgkVaeKfdiNXdOqqSW4XuE+gyPhjluVxtMclU6ilWOZ7N3K7lTYq5nyerr8jZeK6V1ZUpIj3OkXq7Yl1gviS3vB8JhxumsqrSRtVuySbIqKiJ6/mAwdbauv0N1tihRz6R8NSxZNl22bzKX4cNupFPqZplbbrDUJUo9OXnRd+yIeeDVjUR+p2cVeRLTJRvn2+9ou+2yqv+ZY74S/ElJWXCTT24tSKmo6dZo6l7vlOVF6bb/8ApAs9zj/sZff6jN/gU83evrefU65t9czk/wCZT0h5s5HYXfFTqi0Myp+wp5u9fncuptzVO6TPX/mUDga7T6/WewRZH8EkZavMRrKv0I/0E2uArjXrsXjrMNyardLb30kysq6h/ZVa5Eb7UMycGGhlr1+4K5LfXwsdUtqpXskc3d26Iu31Fe+u+i1+0Dzero3pNDHzOVsyoifFVeiAcbxDVMNZqNX1EEiSRTSySI5PUrty2Dwbfwb7n/ab/wDE8pYrK6ouEvmVErpn9uZxdP4Nv4N9z/tN/wDieBPlURTF2veuNn0Rw2tu1xnjZJG34rJF233RTsupuo1p0xxWrvV3qWU1NC1fjSL032XZPYUScYvF7euILM6qmifJRWiB7qdsDHbslRF2R3p9XtA6drzrPkvERqPVbVE1XE6V7IIebdFZv02LEfDs4HYcao4ctyij3q2vbJDDUM7tXr0+gw74e/CPR3yupssv6okML02jmZ0ci9d+3zFtVnr7NZbdBR000ccUTEY1G9tkA5ynp46WFkMLEjiYmzWp2RDg87yyDCcZrLxUcvlU7eZebsctSXOmrkXyJUk29RC/xI9c4ME03rbRBUo2rq4FVrEXqvcCqniSzC660a4XWGOokruasclNFvujU9SE9rvwg0MvBrPcmWaNMgjtiOjRGfHc/dSrfHc1mseaxZCsfnysk8xWKvdSXCeJrfv3KR2JbKrqZsXlKiydFT6QMB8PeoFy0P1otNRV1UltgpKpFrId9kXZPT7D0F4be6TV7SqhuEMjXUl1p+ZHt6ptueazMsjXLcnuF3dEkC1cqyeWn80ue8MPXiHL9OY8aq5kjda4GxRNVd+bqnvAyNftNrlb8mpErIHy2q3y7wq9PiuTZfefRUYRdsqyOP7GskpLVNJtUxxfIez1L83Yk1V0FPXM5Z4myt9TjSkt1NQN2p4WxJ6mgfHjOPU2LWWnttIxsdPAmzWtTZEOVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/Of8AgX/mKNPExoKio1ru/lxK798L2/OpecqI5FRexjfLuHTTvO7k+vvuM0lxq3rzOllRd1UCg3SjXLMdJqXyLV8JiajeX725EMj/AG8Gpv8A5iv/AG0LkPtP9IvyKt/7Kj7T/SL8irf+yoFafCjxV5znGqMFDdKyrSBXM3SRyKi7qpZZxL3nIrbpLVfuct01yrqmmfG5kPdqKzv7Tkse4YtM8UuLa+1YpRUdW3ZUkjau/TsZOfBHJCsTmosat5eX5gPO6mpOsOjt/nWrqbnbo/Oc7yHKid3KZK+6E6hfYxaX9+cytVvPzp6tvWXH5Zw36d5tK+W8YzSVsrv58iKdN+0h0p59/wBylBtvvtyqBRrV0WfcRmaxujo6y7VUz2o5E2VWt36r+oua4CeHOp0R04gjuDXR1r3eYrXt2VOZN/8AMzLhXDrp9p9WNq7FjVJb6pE282JF3MktajWoidERNkAr58W2F82kczWJzL5sfRCvbgasvm6222Cvt/nQOaqrz9u6F8udaW4vqXQrR5JaILrTKqL5cybpunY6zjnDJpniVxZX2nFKKiq2Js2WNF3QDnLLpljD7VRPWz0/MsLF32X1Idpt1oo7TF5dJA2BnqafVHG2GNrGJysaiIiJ6ENwAh14oP4MuS/0afU4mKddzfT6wajWWa05FbYrnb5k2kgmT4rgPNFhVdd8Qv1JeKGKRs0K8zHM6KSGpeNnUukpooGVFcjI05UTnQuTZweaQRsRrcJt6NToicqm77T/AEi/Iq3/ALKgU2yccGpqMX99VyfPzoW+8H+YXHNdLbXcrnK+Wpmp2vcsi7rvuco7g90hcmy4Tb1T9FTJmMYhaMNt0dDZqKOhpY28rY4+yIBVZ4ttNNU3ixNhjWRV5+394xj4YeORT5/Vx3KgSVrpmInmJ27FwOb6I4TqPLFJkdgpro+P5CzJ2Plw/h/wHAatamw45S26dV354kXfcDA3HDwoWXU7TStrbZa4m3O3wOkhbG3dz3b7bJ9JTXptkGV6C6oU8jEqKGehqEdVU6bIrkT0KekyogjqoXxStR8b02c1fSYovXCjpVkN1qbjcMPoamtqV3lle1d3L84HycNWulu1g0yoLx8IY2rWHzJ4ubdWdu5WT4qGrE+f5iuNUqLPS2upVzXNXdPSW24bpLien9DJR4/ZoLbTyN5HMiToqeo61kHC9pjlNwmrrpiVFV1Uq7vke1d1Aqm8OvhBpdV66rumR0DZ7bJAjovPbu3f5iwF/h4aaOdulkoUT9BSQuE6bY3pzb2UWO2uG2UrE5Wxwp0RDs4FcXFnwB4pYtOJq/H7fT01VAj5FWFi7qiIilbvDzlF30n1Woq2FslO11UyKRU6bt5+p6MLzZKLIKGSjuFO2pppEVro39lRe5i1eEbSV1Qk64ZQLKjudHcq9999wOcteXw5vo7XXOBUVj7bIm6Lv18o892vNrqqrUe6SRQuezzX9U/SU9H9pxO1WKyutNDRx09vc1WLA35OypsqfQY5ruEzSi5VEk9ThtBLK9VVzlavVVAj34ScDouGaJkjdl+GSbov6ztHHTwi0eu2DVU9va2lu0aeYkzG7vVGpvt7CSuC6dY7ppZ0teN2yG1UCOV/kwp03Xup2KSNssbmOTdrkVFT1oB5f8v07veF5BVWq4UMsE8Mj2oj06uaiqm5cX4OMbouHG6Ncmypc39P7zyUeRcL+mOWXJ1wuuJ0VZVuRUWWRq7qdr0+0yxnSy0SWzF7VDaKGR6yOhgTZFcu/X2gV7eLRm98oaZLDRTStop4Gvcxi9FXZPeVNpZri6XzFp3q7fm3PTBnejGG6lytkyWxU91e1vKizJ6DqCcH+kKf9yrf+yoFGWO8RWo2J2yOgtVfW0dOxqJyRuTZdjkZOK3Vl7dkvdxavr5kLvftP9IvyKt/7Kj7T/SL8irf+yoEb/Dj1Pv+XYpca3JrlNUeVM1Oedd9kK/OPbWyu1f1UuFHTxubS2md9Pu1d0cnrLxcT0fxDB6Cajslkp7fTTLu+OJOjlOnVvCDpFca2qq6jCqCWoqX88r1au73etQK8vDw4J7VqBiV2ueW22OZJHNfTrUs3+Ku3b2kw/ud2mv4lof2FJJYthtnwq3sobLQx0FKxqNbHH2RDmwKp+OrgisOn+Gpc8btsLHRwue/yGbelSMfAlqfcNKtU6Cjqo3xwVtS1rkcuyIm3+he3k+IWjMaB9FeKKOupnpyujkToqGO6XhM0oorhDXQYdQR1UTuZkiNXdqgZLx68R320U9bEqKyVvMmxyR8tuttNaaSOmpImwwRps1jeyIfUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANj5Gs+U5EA3g05k2336GjZGv32ci7dwNwNjZmPVURyLt3DJmSKqNciqndAN4Bo5yMaqquyJ6QNQfnFPHNvyPR23qNr6uGNytdI1HJ6FA/YGxJWOZzo5Fb6z8vshT9PvzfpA+gH5rMxGcyuTl9ZtjrIZnbMka5fUgH7AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGB+KbML/iONvqrBNIyqbEqtZEm7nKZ4MY6sYtVZDXUawIqsa1UdsgHR7Rr62p0YluCzeZfKWmTzIkd98V5+vDVmuQZoy71F2qXvY96LDHJ3YmydDj5uGNKa7Udxt74qeik+PX0+3WZTumlWHVWI1d3XkVtO6RFhZt2TZAMd6l6l3zSi/wBXTVd0Wf7KPX4I1OnlIn/4pl/R2C7VFjbdLnXfDErWI9jfS0xXk2iVdq9fLpUXZUSajf8A7vklT+D39X0qd60umvmP2O5WatZLI61sRkMnL0f2+T9IGXDj77R1FfaqmnpZkp55GbMkX+apxuJXWsucT1q43xqidOdDsLvkqBGPQnLcoTVnPMeu9zdcorZGnktTsi7+g4q9ZdlVVl+ULJcn26lpI+eBkqfKX1Id80p09r7BrpnV+nRfgtw28vp858eq8MF0v9Zb0x+pqJpV5Eq2t+Kir6QNNLMxyDPtM7nRx1b4ru+kckNU7+a9U6KYorsb1Uw/EMapq/Nkq72+s5al6NVHOb06L7SRujGn0uDY/Gkqo6Xk2VEQ4OrwmuyfUypqqtF+BRK2SNHJ03RVA/PP7jk+OaZUXwZ8tXdFcqPkjTr2T/U6rw/ZJfq65OTIrn5Uyt/4ebo5PUZg1Kra61WiGWiikn5HfGjjTdVRNjDOLY7c8/1DfdUoZrUxqNVVqG7b7KoEnG9Wp136dzU2RMWOJjV6q1qIbwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAabbmoAGmyGoA02RBsnqQ1AGm2xqABpt139JorUVd9k3/ADG4AaDZDUAaKm/fqEaidkRPzGoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/Z" alt="Esperanza MX 1975" class="logo-img">
+  </div>
+  <div class="header-text">
+    <h1>Análisis de Sucursales Críticas en Merma</h1>
+    <p>Semana 10 · 2026</p>
+  </div>
+  <div class="header-badge">% Merma</div>
+</header>
+
+<div class="tab-wrapper">
+  <div class="tabs">
+    <button class="tab active" onclick="showPanel('overview',this)">Índice de Merma Crítica</button>
+    <button class="tab" onclick="showPanel('pastelero',this)">Pastelero</button>
+    <button class="tab" onclick="showPanel('masa-madre',this)">Masa Madre</button>
+    <button class="tab" onclick="showPanel('gourmetero',this)">Gourmetero</button>
+    <button class="tab" onclick="showPanel('gelatinero',this)">Gelatinero</button>
+    <button class="tab" onclick="showPanel('francesero',this)">Francesero</button>
+    <button class="tab" onclick="showPanel('bocadillero',this)">Bocadillero</button>
+    <button class="tab" onclick="showPanel('bizcochero',this)">Bizcochero</button>
+    <button class="tab" onclick="showPanel('mayor-merma',this)">Mayor % Merma</button>
+  </div>
+</div>
+
+<main>
+  <div class="panel active" id="panel-overview">
+
+    <div class="summary-strip">
+
+      <!-- Producción -->
+      <div class="kpi">
+        <div class="kpi-label">Producción <span class="kpi-week">S10</span></div>
+        <div class="kpi-val" style="color:#1a1a2e;font-size:26px">$186,810,513</div>
+        <div class="kpi-sub">Total producido</div>
+        <div class="kpi-compare">
+          <div class="kpi-prev">S09 <span>$177,334,415</span></div>
+          <div class="kpi-delta better">↑ +$9.5M</div>
+        </div>
+      </div>
+
+      <!-- Venta -->
+      <div class="kpi">
+        <div class="kpi-label">Venta <span class="kpi-week">S10</span></div>
+        <div class="kpi-val t-mid" style="font-size:26px">$177,645,335</div>
+        <div class="kpi-sub">Total vendido</div>
+        <div class="kpi-compare">
+          <div class="kpi-prev">S09 <span>$166,276,970</span></div>
+          <div class="kpi-delta better">↑ +$11.4M</div>
+        </div>
+      </div>
+
+      <!-- Diferencia (merma en $) — menos es mejor -->
+      <div class="kpi">
+        <div class="kpi-label">Diferencia <span class="kpi-week">S10</span></div>
+        <div class="kpi-val t-high" style="font-size:26px">$9,165,177</div>
+        <div class="kpi-sub">Merma en pesos</div>
+        <div class="kpi-compare">
+          <div class="kpi-prev">S09 <span>$11,057,445</span></div>
+          <div class="kpi-delta better">↓ −$1.9M</div>
+        </div>
+      </div>
+
+      <!-- % Merma — menos es mejor -->
+      <div class="kpi">
+        <div class="kpi-label">% Merma Global <span class="kpi-week">S10</span></div>
+        <div class="kpi-val t-mid">4.91%</div>
+        <div class="kpi-sub">Sobre producción total</div>
+        <div class="kpi-compare">
+          <div class="kpi-prev">S09 <span>6.24%</span></div>
+          <div class="kpi-delta better">↓ −1.33 pp</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="chart-card" style="margin-bottom:28px">
+      <h3>Merma por Categoría</h3>
+      <div id="chart-categorias" style="display:flex;align-items:flex-end;gap:16px;height:240px;padding:0 8px;position:relative;"></div>
+      <div id="chart-categorias-labels" style="display:flex;gap:16px;padding:8px 8px 0 8px;margin-top:6px;"></div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:28px">
+      <h3>Top 10 Sucursales con Mayor Merma Global</h3>
+      <div id="chart-sucursales" style="display:flex;align-items:flex-end;gap:10px;height:260px;padding:0 8px 0 8px;position:relative;"></div>
+      <div id="chart-sucursales-labels" style="display:flex;gap:10px;padding:8px 8px 0 8px;margin-top:6px;"></div>
+    </div>
+    <div class="overview-grid" id="overview-grid"></div>
+  </div>
+
+  <div class="panel" id="panel-pastelero">
+    <div class="panel-title"><span class="accent"></span>Top 10 Sucursales Críticas — Pastelero</div>
+    <div class="chart-card"><h3>Pastelero</h3><div class="bar-list" id="bars-pastelero"></div></div>
+  </div>
+  <div class="panel" id="panel-masa-madre">
+    <div class="panel-title"><span class="accent"></span>Top 10 Sucursales Críticas — Masa Madre</div>
+    <div class="chart-card"><h3>Masa Madre</h3><div class="bar-list" id="bars-masa-madre"></div></div>
+  </div>
+  <div class="panel" id="panel-gourmetero">
+    <div class="panel-title"><span class="accent"></span>Top 10 Sucursales Críticas — Gourmetero</div>
+    <div class="chart-card"><h3>Gourmetero</h3><div class="bar-list" id="bars-gourmetero"></div></div>
+  </div>
+  <div class="panel" id="panel-gelatinero">
+    <div class="panel-title"><span class="accent"></span>Top 10 Sucursales Críticas — Gelatinero</div>
+    <div class="chart-card"><h3>Gelatinero</h3><div class="bar-list" id="bars-gelatinero"></div></div>
+  </div>
+  <div class="panel" id="panel-francesero">
+    <div class="panel-title"><span class="accent"></span>Top 10 Sucursales Críticas — Francesero</div>
+    <div class="chart-card"><h3>Francesero</h3><div class="bar-list" id="bars-francesero"></div></div>
+  </div>
+  <div class="panel" id="panel-bocadillero">
+    <div class="panel-title"><span class="accent"></span>Top 10 Sucursales Críticas — Bocadillero</div>
+    <div class="chart-card"><h3>Bocadillero</h3><div class="bar-list" id="bars-bocadillero"></div></div>
+  </div>
+  <div class="panel" id="panel-bizcochero">
+    <div class="panel-title"><span class="accent"></span>Top 10 Sucursales Críticas — Bizcochero</div>
+    <div class="chart-card"><h3>Bizcochero</h3><div class="bar-list" id="bars-bizcochero"></div></div>
+  </div>
+  <div class="panel" id="panel-mayor-merma">
+    <div class="panel-title"><span class="accent"></span>Top 10 Sucursales Con Mayor % de Merma (Global)</div>
+    <div class="chart-card"><h3>Mayor % Merma Global — Todas las Categorías</h3><div class="bar-list" id="bars-mayor-merma"></div></div>
+  </div>
+</main>
+
+<script>
+// Datos S10
+const DATA = {
+  pastelero: {
+    cats: ['Puebla - BUAP','Cancun - Huayacan','EDOMEX - Lomas de Atizapan','CDMX - Heroes de Churubusco','Cancun - La Luna','CDMX - Reforma','Cancun - Lopez Portillo','Queretaro - Pie de la Cuesta','CDMX - Sector Popular','EDOMEX - Jesus del Monte'],
+    vals: [0.3053,0.2591,0.2540,0.1615,0.1551,0.1547,0.1392,0.1365,0.1328,0.1230],
+    prod: [406942,93014,339405,108194,144670,417961,177947,279374,103582,298702],
+    venta:[282711,68910,253185,90723,122237,353305,153185,241243,89824,261969],
+    dif:  [124231,24104,86220,17471,22433,64656,24762,38132,13758,36733]
+  },
+  'masa-madre': {
+    cats: ['EDOMEX - Lomas de Atizapan','Puerta Texcoco','EDOMEX - El Molinito','EDOMEX - Huehuetoca','CDMX - San Antonio Culhuacan','CDMX - Barrio la Asuncion','EDOMEX - Jinetes','EDOMEX - Melchor Ocampo','CDMX - Sur 24','CDMX - Pensador Mexicano'],
+    vals: [0.4251,0.4124,0.3350,0.2970,0.2929,0.2738,0.2134,0.1897,0.1750,0.1361],
+    prod: [20560,22515,9800,14320,6860,4116,17706,6860,7840,7840],
+    venta:[11820,13230,6517,10067,4851,2989,13927,5559,6468,6773],
+    dif:  [8740,9285,3283,4253,2009,1127,3779,1301,1372,1067]
+  },
+  gourmetero: {
+    cats: ['EDOMEX - Ecatepec','CDMX - Diaz Miron','CDMX - CTM Atzacoalco','Pachuca - Plaza Bella','CDMX - Reforma','EDOMEX - Santa Bárbara - Ixtapaluca','CDMX - Aeropuerto','CDMX - Arenal','EDOMEX - Vista Hermosa','EDOMEX - Hueyetlaco'],
+    vals: [0.3390,0.3059,0.2901,0.2634,0.2520,0.2486,0.2477,0.2331,0.2318,0.2251],
+    prod: [78603,95950,63209,78222,59676,153817,114042,106791,56946,72272],
+    venta:[51959,66599,44874,57621,44639,115572,85798,81899,43746,56000],
+    dif:  [26644,29351,18335,20601,15037,38245,28245,24893,13200,16272]
+  },
+  gelatinero: {
+    cats: ['Puebla - BUAP','CDMX - Isabel la Catolica','CDMX - Sector Popular','CDMX - Heroes de Churubusco','Tijuana - Natura','CDMX - San Pedro de los Pinos','Guadalajara - 16 Septiembre','CDMX - Sur 24','EDOMEX - Gustavo Baz','EDOMEX - Lago de Guadalupe'],
+    vals: [0.3592,0.3340,0.3273,0.3221,0.2822,0.2471,0.2462,0.2352,0.2286,0.2211],
+    prod: [66755,15115,38020,32046,54149,73220,83030,51415,63615,120319],
+    venta:[42776,10066,25575,21725,38866,55127,62588,39321,49075,93712],
+    dif:  [23979,5049,12445,10321,15283,18093,20442,12094,14540,26607]
+  },
+  francesero: {
+    cats: ['CDMX - Chapultepec','Tijuana - Natura','CDMX - Bombas','Tijuana - Diaz Ordaz','Queretaro - Zaragoza','Puebla - Reforma','CDMX - Juan Escutia','Tijuana - Santa Fe I','CDMX - Lago Alberto','Guadalajara - Av Patria'],
+    vals: [0.4999,0.4173,0.2848,0.2472,0.2409,0.2359,0.2356,0.2263,0.2203,0.2184],
+    prod: [117631,97090,186882,126559,261349,166697,247052,84581,157386,67949],
+    venta:[58827,56574,133664,95273,198394,127380,188856,65442,122710,53111],
+    dif:  [58805,40516,53218,31286,62955,39317,58197,19139,34676,14838]
+  },
+  bocadillero: {
+    cats: ['CDMX - Del Mar','EDOMEX - Ecatepec','EDOMEX - Villa Nicolas Romero','CDMX - Romero Rubio','CDMX - Aeropuerto','EDOMEX - Huehuetoca','EDOMEX - Neza Capiro','EDOMEX - Jesus del Monte','EDOMEX - Gustavo Baz','EDOMEX - El Molinito'],
+    vals: [0.4297,0.4056,0.2872,0.2456,0.2441,0.2382,0.2314,0.2304,0.2233,0.2088],
+    prod: [5270,55037,46088,90867,110960,95661,19788,74628,45025,71046],
+    venta:[3006,32714,32851,68549,83871,72870,15209,57434,34969,56215],
+    dif:  [2265,22324,13238,22318,27089,22791,4579,17194,10056,14832]
+  },
+  bizcochero: {
+    cats: ['EDOMEX - Ecatepec','CDMX - Nativitas','Pachuca - Madero','CDMX - Radames Gaxiola','CDMX - Bombas','CDMX - Barrio Santa Barbara','CDMX - Del Valle','CDMX - Jardin Balbuena','CDMX - Sur 24','Tijuana - Santa Fe I'],
+    vals: [0.2900,0.2573,0.2524,0.1967,0.1925,0.1903,0.1850,0.1840,0.1803,0.1787],
+    prod: [440833,364267,310865,230787,464593,199564,1110180,711051,305817,211108],
+    venta:[312983,270534,232399,185393,375151,161590,904830,580184,250669,173393],
+    dif:  [127850,93733,78466,45394,89442,37974,205350,130867,55149,37715]
+  },
+  'mayor-merma': {
+    cats: ['CDMX - Reforma','Puebla - BUAP','CDMX - Nativitas','Tijuana - Natura','CDMX - Barrio Santa Barbara','Cancun - Arco Kabah','EDOMEX - Jesus del Monte','EDOMEX - Ecatepec','EDOMEX - Gustavo Baz','CDMX - Radames Gaxiola'],
+    vals: [0.1667,0.1507,0.1485,0.1476,0.1394,0.1339,0.1321,0.1293,0.1251,0.1240],
+    prod: [938109,1413946.5,686689.5,605561,516864,1053343,839891.5,1705584.5,756873.5,861098],
+    venta:[781736,1200907.5,584686,516183,444803.5,912322.5,728918,1485122,662162,754346.5],
+    dif:  [156373,213039,102003.5,89378,72060.5,141020.5,110973.5,220462.5,94711.5,106751.5]
+  }
+};
+
+const DATA_CATEGORIAS = [
+  {cat:'PAS', label:'Pastelero',   prod:63194522, venta:63339815, dif:-145293,  merma:-0.0023},
+  {cat:'BIZ', label:'Bizcochero', prod:62330033, venta:57463721, dif:4866311,  merma:0.0781},
+  {cat:'FRA', label:'Francesero', prod:25285963, venta:22593811, dif:2692152,  merma:0.1065},
+  {cat:'GEL', label:'Gelatinero', prod:13177119, venta:12602334, dif:574785,   merma:0.0436},
+  {cat:'GOU', label:'Gourmetero', prod:10195589, venta:9430627,  dif:764962,   merma:0.0750},
+  {cat:'MAS', label:'Masa Madre', prod:1974081,  venta:1893609,  dif:80472,    merma:0.0408},
+  {cat:'BOC', label:'Bocadillero',prod:10653207, venta:10321419, dif:331788,   merma:0.0311},
+];
+
+function fmtNum(n){
+  const v=parseFloat(n);
+  if(v>=1000000)return'$'+(v/1000000).toFixed(1)+'M';
+  if(v>=1000)return'$'+(v/1000).toFixed(0)+'K';
+  return'$'+v.toFixed(0);
+}
+function fmtPct(v){return(v*100).toFixed(1)+'%';}
+
+// Escala BN: <20% → gris claro, 20-35% → gris medio, >35% → negro
+function colorClass(v){
+  if(v<0.20)return{fill:'c-low',text:'t-low'};
+  if(v<0.35)return{fill:'c-mid',text:'t-mid'};
+  return{fill:'c-high',text:'t-high'};
+}
+function swatchColor(v){
+  if(v<0.20)return'#27ae60';
+  if(v<0.35)return'#e67e22';
+  return'#c0392b';
+}
+function nivelInfo(v){
+  if(v<0.20)return{label:'Moderado',cls:'mod'};
+  if(v<0.35)return{label:'Alto',cls:'alto'};
+  return{label:'Crítico',cls:'crit'};
+}
+
+function renderBars(containerId, dataKey){
+  const el=document.getElementById(containerId);
+  if(!el)return;
+  const d=DATA[dataKey];
+  if(!d)return;
+  const sorted=d.cats.map((cat,i)=>({cat,val:d.vals[i],prod:d.prod[i],venta:d.venta[i],dif:d.dif[i]}))
+    .sort((a,b)=>b.val-a.val);
+  const max=sorted[0].val*1.05;
+  el.innerHTML=sorted.map(({cat,val,prod,venta,dif})=>{
+    const pct=(val/max*100).toFixed(1);
+    const c=colorClass(val);
+    const ni=nivelInfo(val);
+    return `<div class="bar-item"
+      data-name="${cat}" data-pct="${fmtPct(val)}"
+      data-swatch="${swatchColor(val)}" data-nivel="${ni.label}" data-nivel-cls="${ni.cls}"
+      data-prod="${fmtNum(prod)}" data-venta="${fmtNum(venta)}" data-dif="${fmtNum(dif)}">
+      <div class="bar-label" title="${cat}">${cat}</div>
+      <div class="bar-track">
+        <div class="bar-fill ${c.fill}" style="width:${pct}%"></div>
+      </div>
+      <div class="bar-pct ${c.text}">${fmtPct(val)}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderOverview(){
+  const grid=document.getElementById('overview-grid');
+  const keys=[
+    {key:'pastelero',label:'Pastelero'},
+    {key:'masa-madre',label:'Masa Madre'},
+    {key:'gourmetero',label:'Gourmetero'},
+    {key:'gelatinero',label:'Gelatinero'},
+    {key:'francesero',label:'Francesero'},
+    {key:'bocadillero',label:'Bocadillero'},
+    {key:'bizcochero',label:'Bizcochero'},
+  ];
+  const globalMax=0.60;
+  grid.innerHTML=keys.map(({key,label})=>{
+    const d=DATA[key];
+    const sorted=d.cats.map((cat,i)=>({cat,val:d.vals[i],prod:d.prod[i],venta:d.venta[i],dif:d.dif[i]}))
+      .sort((a,b)=>b.val-a.val);
+    const rows=sorted.map(({cat,val,prod,venta,dif})=>{
+      const pct=(val/globalMax*100).toFixed(1);
+      const c=colorClass(val);
+      const ni=nivelInfo(val);
+      return `<div class="bar-item" style="grid-template-columns:130px 1fr 55px;gap:8px;"
+        data-name="${cat}" data-pct="${fmtPct(val)}"
+        data-swatch="${swatchColor(val)}" data-nivel="${ni.label}" data-nivel-cls="${ni.cls}"
+        data-prod="${fmtNum(prod)}" data-venta="${fmtNum(venta)}" data-dif="${fmtNum(dif)}">
+        <div class="bar-label" style="font-size:10px" title="${cat}">${cat}</div>
+        <div class="bar-track" style="height:14px">
+          <div class="bar-fill ${c.fill}" style="width:${pct}%"></div>
+        </div>
+        <div class="bar-pct ${c.text}" style="font-size:11px">${fmtPct(val)}</div>
+      </div>`;
+    }).join('');
+    return `<div class="mini-card">
+      <h4>${label}</h4>
+      <div class="bar-list">${rows}</div>
+    </div>`;
+  }).join('');
+}
+
+function showPanel(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// Render all bar panels
+['pastelero','masa-madre','gourmetero','gelatinero','francesero','bocadillero','bizcochero','mayor-merma']
+  .forEach(k=>renderBars('bars-'+k, k));
+renderOverview();
+
+// Chart categorias (barras verticales)
+(function(){
+  const sorted=[...DATA_CATEGORIAS].sort((a,b)=>b.merma-a.merma);
+  const maxVal=sorted[0].merma*1.15;
+  const chartEl=document.getElementById('chart-categorias');
+  const labelsEl=document.getElementById('chart-categorias-labels');
+
+  const grid=document.createElement('div');
+  grid.style.cssText='position:absolute;inset:0;pointer-events:none;';
+  [0,0.05,0.10,0.15].forEach(v=>{
+    if(v>maxVal)return;
+    const pct=(v/maxVal)*100;
+    const line=document.createElement('div');
+    line.style.cssText=`position:absolute;left:0;right:0;bottom:${pct}%;height:1px;background:${v===0?'#e4e7ec':'#f3f4f6'};`;
+    const lbl=document.createElement('span');
+    lbl.style.cssText=`position:absolute;right:calc(100% + 4px);font-size:9px;color:#9ca3af;transform:translateY(50%);white-space:nowrap;bottom:${pct}%;`;
+    lbl.textContent=(v*100).toFixed(0)+'%';
+    grid.appendChild(line);
+    grid.appendChild(lbl);
+  });
+  chartEl.appendChild(grid);
+
+  sorted.forEach(({cat,label,prod,venta,dif,merma})=>{
+    const hPct=(merma/maxVal)*100;
+    const catCC = merma<=0.03?'c-low':merma<=0.09?'c-mid':'c-high';
+    const catTxt= merma<=0.03?'#27ae60':merma<=0.09?'#d35400':'#c0392b';
+    const catSw = merma<=0.03?'#27ae60':merma<=0.09?'#e67e22':'#c0392b';
+    const catNi = merma<=0.03?{label:'Moderado',cls:'mod'}:merma<=0.09?{label:'Alto',cls:'alto'}:{label:'Crítico',cls:'crit'};
+    const sw=catSw;
+    const fillClass=catCC;
+    const txtCol=catTxt;
+
+    const col=document.createElement('div');
+    col.style.cssText='flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:default;position:relative;z-index:1;';
+    col.dataset.name=label;
+    col.dataset.pct=fmtPct(merma);
+    col.dataset.swatch=sw;
+    col.dataset.nivel=catNi.label;
+    col.dataset.nivelCls=catNi.cls;
+    col.dataset.prod=fmtNum(prod);
+    col.dataset.venta=fmtNum(venta);
+    col.dataset.dif=fmtNum(dif);
+
+    const pctLbl=document.createElement('div');
+    pctLbl.style.cssText=`font-size:11px;font-weight:700;color:${txtCol};margin-bottom:5px;`;
+    pctLbl.textContent=fmtPct(merma);
+
+    const bar=document.createElement('div');
+    bar.className='bar-fill '+fillClass;
+    bar.style.cssText=`width:100%;height:${hPct}%;border-radius:6px 6px 0 0;transition:filter .15s;`;
+
+    col.addEventListener('mouseenter',()=>bar.style.filter='brightness(.75)');
+    col.addEventListener('mouseleave',()=>bar.style.filter='');
+    col.appendChild(pctLbl);
+    col.appendChild(bar);
+    chartEl.appendChild(col);
+
+    const lbl=document.createElement('div');
+    lbl.style.cssText='flex:1;font-size:10px;color:#6b7280;text-align:center;line-height:1.3;font-weight:500;';
+    lbl.textContent=label;
+    labelsEl.appendChild(lbl);
+  });
+})();
+
+// Chart sucursales top10 (barras verticales)
+(function(){
+  const d=DATA['mayor-merma'];
+  const items=d.cats.map((cat,i)=>({cat,val:d.vals[i],prod:d.prod[i],venta:d.venta[i],dif:d.dif[i]}))
+    .sort((a,b)=>b.val-a.val);
+  const maxVal=items[0].val*1.1;
+  const chartEl=document.getElementById('chart-sucursales');
+  const labelsEl=document.getElementById('chart-sucursales-labels');
+
+  const gridW=document.createElement('div');
+  gridW.style.cssText='position:absolute;inset:0;pointer-events:none;';
+  [0,0.1,0.2,0.3].forEach(v=>{
+    if(v>maxVal)return;
+    const pct=(v/maxVal)*100;
+    const line=document.createElement('div');
+    line.style.cssText=`position:absolute;left:0;right:0;bottom:${pct}%;height:1px;background:${v===0?'#e4e7ec':'#f3f4f6'};`;
+    const lbl=document.createElement('span');
+    lbl.style.cssText='position:absolute;right:calc(100% + 4px);font-size:9px;color:#9ca3af;transform:translateY(50%);white-space:nowrap;bottom:'+pct+'%;';
+    lbl.textContent=(v*100).toFixed(0)+'%';
+    gridW.appendChild(line);
+    gridW.appendChild(lbl);
+  });
+  chartEl.appendChild(gridW);
+
+  items.forEach(({cat,val,prod,venta,dif})=>{
+    const hPct=(val/maxVal)*100;
+    const sw=swatchColor(val);
+    const c=colorClass(val);
+    const ni=nivelInfo(val);
+    const txtCol=c.text==='t-high'?'#c0392b':c.text==='t-mid'?'#d35400':'#27ae60';
+
+    const col=document.createElement('div');
+    col.style.cssText='flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:default;position:relative;z-index:1;';
+    col.dataset.name=cat;
+    col.dataset.pct=fmtPct(val);
+    col.dataset.swatch=sw;
+    col.dataset.nivel=ni.label;
+    col.dataset.nivelCls=ni.cls;
+    col.dataset.prod=fmtNum(prod);
+    col.dataset.venta=fmtNum(venta);
+    col.dataset.dif=fmtNum(dif);
+
+    const pctLbl=document.createElement('div');
+    pctLbl.style.cssText=`font-size:11px;font-weight:700;color:${txtCol};margin-bottom:5px;`;
+    pctLbl.textContent=fmtPct(val);
+
+    const bar=document.createElement('div');
+    bar.className='bar-fill '+c.fill;
+    bar.style.cssText=`width:100%;height:${hPct}%;border-radius:6px 6px 0 0;transition:filter .15s;`;
+
+    col.addEventListener('mouseenter',()=>bar.style.filter='brightness(.75)');
+    col.addEventListener('mouseleave',()=>bar.style.filter='');
+    col.appendChild(pctLbl);
+    col.appendChild(bar);
+    chartEl.appendChild(col);
+
+    const lbl=document.createElement('div');
+    lbl.style.cssText='flex:1;font-size:9px;color:#6b7280;text-align:center;line-height:1.3;word-break:break-word;padding:0 2px;';
+    lbl.textContent=cat.replace('CDMX - ','').replace('EDOMEX - ','');
+    labelsEl.appendChild(lbl);
+  });
+})();
+
+// Tooltip
+const ft=document.getElementById('ft');
+const ftName=document.getElementById('ft-name');
+const ftPct=document.getElementById('ft-pct');
+const ftBadge=document.getElementById('ft-badge');
+const ftSwatch=document.getElementById('ft-swatch');
+const ftExtra=document.getElementById('ft-extra');
+const ftProd=document.getElementById('ft-prod');
+const ftVenta=document.getElementById('ft-venta');
+const ftDif=document.getElementById('ft-dif');
+
+function showTooltip(item,x,y){
+  ftName.textContent=item.dataset.name;
+  ftPct.textContent=item.dataset.pct+' merma';
+  ftPct.style.color=item.dataset.swatch;
+  ftSwatch.style.background=item.dataset.swatch;
+  ftBadge.textContent=item.dataset.nivel;
+  ftBadge.className='ft-badge '+(item.dataset.nivelCls||'mod');
+  if(item.dataset.prod){
+    ftProd.textContent=item.dataset.prod;
+    ftVenta.textContent=item.dataset.venta;
+    ftDif.textContent=item.dataset.dif;
+    ftExtra.style.display='grid';
+  } else {
+    ftExtra.style.display='none';
+  }
+  ft.style.display='block';
+  const tw=ft.offsetWidth,th=ft.offsetHeight;
+  let left=x-tw/2, top=y-th-14;
+  if(left+tw>window.innerWidth-10)left=window.innerWidth-tw-10;
+  if(left<8)left=8;
+  if(top<8)top=y+14;
+  ft.style.left=left+'px';
+  ft.style.top=top+'px';
+}
+function hideTooltip(){ft.style.display='none';}
+
+document.addEventListener('mousedown',function(e){
+  const item=e.target.closest('[data-name]');
+  if(item)showTooltip(item,e.clientX,e.clientY);
+});
+document.addEventListener('mouseup',hideTooltip);
+document.addEventListener('touchstart',function(e){
+  const item=e.target.closest('[data-name]');
+  if(item){const t=e.touches[0];showTooltip(item,t.clientX,t.clientY);}
+},{passive:true});
+document.addEventListener('touchend',hideTooltip);
+document.addEventListener('touchcancel',hideTooltip);
+</script>
+</body>
+</html>
